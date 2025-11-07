@@ -1,0 +1,24 @@
+# This configuration is intended for development purpose, it's **your** responsibility to harden it for production
+name: restaurant
+services:
+  config_postgresql:
+    extends:
+      file: config_postgresql.yml
+      service: config_postgresql
+  #db1_postgresql:
+  #  extends:
+  #    file: db1_postgresql.yml
+  #    service: db1_postgresql
+
+  valkey:
+    image: valkey/valkey:latest
+    ports:
+      - "127.0.0.1:6379:6379"
+    environment:
+      - VALKEY_HOST=0.0.0.0
+      - VALKEY_PORT=6379
+    healthcheck:
+      test: [ "CMD-SHELL", "valkey-cli ping | grep PONG" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3

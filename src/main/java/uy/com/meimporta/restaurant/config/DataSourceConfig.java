@@ -1,0 +1,63 @@
+package uy.com.meimporta.restaurant.config;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.jdbc.DataSourceBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.orm.jpa.JpaTransactionManager;
+import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
+import org.springframework.transaction.PlatformTransactionManager;
+
+import javax.sql.DataSource;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
+@Configuration
+@EnableJpaRepositories(
+        basePackages = "uy.com.meimporta.restaurant.configdb.repository",
+        entityManagerFactoryRef = "configEntityManagerFactory",
+        transactionManagerRef = "configTransactionManager"
+)
+public class DataSourceConfig {
+
+  @Primary
+  @Bean(name = "configDataSource")
+  @ConfigurationProperties(prefix = "spring.datasource.config")
+  public DataSource configDataSource() {
+    return DataSourceBuilder.create().build();
+  }
+
+  @Primary
+  @Bean(name = "configEntityManagerFactory")
+  public LocalContainerEntityManagerFactoryBean configEntityManagerFactory(
+          @Qualifier("configDataSource") DataSource dataSource) {
+
+    LocalContainerEntityManagerFactoryBean em = new LocalContainerEntityManagerFactoryBean();
+    em.setDataSource(dataSource);
+    em.setPackagesToScan("uy.com.meimporta.restaurant.configdb.entity");
+    em.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
+
+    Map<String, Object> properties = new HashMap<>();
+    properties.put("hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect");
+    properties.put("hibernate.hbm2ddl.auto", "none");
+    properties.put("hibernate.show_sql", false);
+    properties.put("hibernate.format_sql", true);
+
+    em.setJpaPropertyMap(properties);
+
+    return em;
+  }
+
+  @Primary
+  @Bean(name = "configTransactionManager")
+  public PlatformTransactionManager configTransactionManager(
+          @Qualifier("configEntityManagerFactory") LocalContainerEntityManagerFactoryBean entityManagerFactory) {
+    return new JpaTransactionManager(Objects.requireNonNull(entityManagerFactory.getObject()));
+  }
+
+}
